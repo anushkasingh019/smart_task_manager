@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Task Manager</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h3>TaskFlow.</h3>
+    <p>MANAGEMENT</p>
+    <a href="/">Dashboard</a>
+    <a href="/">My Tasks</a>
+</div>
+
+<div class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endwith %}
+
+    <div class="topbar">
+        <div>
+            <h2>Dashboard</h2>
+            <p>Manage your work efficiently.</p>
+        </div>
+        <span class="profile">My Workspace</span>
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="stat-card">
+                <p>Total Tasks</p>
+                <h2>{{ total }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card">
+                <p>Completed</p>
+                <h2>{{ completed }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card">
+                <p>Pending</p>
+                <h2>{{ pending }}</h2>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="panel mb-4">
+
+        <h4>{{ "Edit Task" if edit_task else "Create New Task" }}</h4>
+
+        <form method="POST"
+              action="{{ url_for('edit_task', task_id=edit_task._id) if edit_task else url_for('add_task') }}">
+
+            <input type="text" name="title" class="form-control mb-3"
+                   placeholder="Enter task title"
+                   value="{{ edit_task.title if edit_task else '' }}" required>
+
+            <textarea name="description" class="form-control mb-3"
+                      placeholder="Task description">{{ edit_task.description if edit_task else '' }}</textarea>
+
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <select name="priority" class="form-select">
+                        {% for p in ["Low", "Medium", "High"] %}
+                        <option value="{{ p }}"
+                        {% if edit_task and edit_task.priority == p %}selected{% endif %}>
+                            {{ p }} Priority
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <input type="date" name="due_date" class="form-control"
+                           value="{{ edit_task.due_date if edit_task else '' }}">
+                </div>
+            </div>
+
+            <button class="btn btn-primary">
+                {{ "Update Task" if edit_task else "+ Add Task" }}
+            </button>
+
+            {% if edit_task %}
+            <a href="/" class="btn btn-secondary">Cancel</a>
+            {% endif %}
+
+        </form>
+    </div>
+
+    <div class="panel">
+
+        <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+            <h4>My Tasks</h4>
+
+            <form method="GET" action="/" class="d-flex gap-2">
+                <input name="search" class="form-control"
+                       placeholder="Search tasks..." value="{{ search }}">
+
+                <select name="status" class="form-select">
+                    <option value="all" {% if status == 'all' %}selected{% endif %}>All</option>
+                    <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="completed" {% if status == 'completed' %}selected{% endif %}>Completed</option>
+                </select>
+
+                <button class="btn btn-dark">Search</button>
+            </form>
+        </div>
+
+        {% for task in all_tasks %}
+
+        <div class="task-card">
+
+            <div>
+                <h5 class="{% if task.completed %}done{% endif %}">
+                    {{ task.title }}
+                </h5>
+
+                <p>{{ task.description }}</p>
+
+                <span class="badge text-bg-info">
+                    {{ task.priority }} Priority
+                </span>
+
+                {% if task.due_date %}
+                <small class="ms-2">Due: {{ task.due_date }}</small>
+                {% endif %}
+            </div>
+
+            <div class="actions">
+                <a href="/toggle/{{ task._id }}" class="btn btn-success btn-sm">
+                    {{ "Undo" if task.completed else "Complete" }}
+                </a>
+
+                <a href="/edit/{{ task._id }}" class="btn btn-warning btn-sm">
+                    Edit
+                </a>
+
+                <a href="/delete/{{ task._id }}"
+                   onclick="return confirm('Delete this task?')"
+                   class="btn btn-danger btn-sm">
+                    Delete
+                </a>
+            </div>
+
+        </div>
+
+        {% else %}
+        <p class="text-muted text-center py-4">No tasks found. Add your first task!</p>
+        {% endfor %}
+
+    </div>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
